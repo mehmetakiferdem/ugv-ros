@@ -118,12 +118,22 @@ class Explorer:
             return math.inf
         return float(max((-x[behind]).min() - self.body.rear, 0.0))
 
-    def best_cruise_heading(self) -> float:
+    def open_cruise(self):
+        """Cruise-window headings with at least stop_distance free."""
+        return self.cruise & (self.clearance >= self.cfg.stop_distance)
+
+    def best_cruise_heading(self):
+        """Best open heading in the cruise window, or None if none is open. Closed
+        headings are not candidates: with them a blocked heading 0 (score 0) beat open
+        side headings once their turn penalty was subtracted, and the robot stood still."""
         cfg = self.cfg
+        candidates = self.open_cruise()
+        if not candidates.any():
+            return None
         score = (np.minimum(self.clearance, cfg.horizon)
                  - cfg.turn_penalty * np.abs(self.headings)
                  - cfg.change_penalty * np.abs(self.headings - self.heading))
-        score = np.where(self.cruise, score, -np.inf)
+        score = np.where(candidates, score, -np.inf)
         return float(self.headings[int(np.argmax(score))])
 
     def most_open_heading(self) -> float:
@@ -152,8 +162,7 @@ class Explorer:
         cfg = self.cfg
         front = self.front_clearance()
         heading = self.best_cruise_heading()
-        open_ahead = self.clearance[self.cruise].max() >= cfg.stop_distance
-        if front < cfg.stop_distance and not open_ahead:
+        if heading is None:
             return self._start_recovery(now, 'way ahead closed')
         self.heading = heading
         if abs(heading) > cfg.turn_in_place or front < cfg.stop_distance:

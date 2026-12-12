@@ -133,3 +133,37 @@ def test_wheels_not_turning_starts_a_recovery():
         t += 0.1
     assert ex.state in ('backup', 'rotate')
     assert 'wheels' in ex.status()
+
+
+def test_blocked_ahead_turns_to_an_open_side_instead_of_standing_still():
+    # armchair right at the nose (2026-12-12), open only far to the left
+    def walls(a):
+        if -math.pi / 2 <= a <= math.radians(60):
+            return 0.12 + 0.05
+        return None
+    ex = make()
+    feed(ex, scan(walls))
+    linear, angular = ex.step(0.0)
+    # 5 cm from the nose even the side corridors are closed: it must back off (rear is
+    # clear), not stand still with (0, 0) as before
+    assert (linear, angular) != (0.0, 0.0)
+    assert ex.state == 'backup' and linear < 0.0
+
+
+def test_obstacle_ahead_with_an_open_side_steers_away():
+    def walls(a):
+        if -math.pi / 2 <= a <= math.radians(25):
+            return 0.12 + 0.25
+        return None
+    ex = make()
+    feed(ex, scan(walls))
+    _, angular = ex.step(0.0)
+    assert ex.state == 'cruise'
+    assert angular > 0.0                          # to the open left side
+
+
+def test_nothing_open_in_the_cruise_window_starts_a_recovery():
+    ex = make()
+    feed(ex, scan(lambda a: 0.12 + 0.05 if abs(a) <= math.radians(110) else None))
+    ex.step(0.0)
+    assert ex.state in ('backup', 'rotate')

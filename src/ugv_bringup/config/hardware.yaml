@@ -53,8 +53,9 @@ ugv_base_node:
       i_limit: 60.0                  # integral contribution limit [%]; at 30 the treaded tires couldn't turn in curves (2026-11-09)
       # Torque limit (ugv_base/control.py): once a wheel turns (> breakaway_speed) its duty
       # stays within max_excess of what the speed alone needs. 2026-12-12: the front lifted
-      # at ~42 % above that; rolling slowly on the ground needs ~25-30 %.
-      max_excess: 30.0
+      # at 42-53 % above that; at 30 the robot crawled at 0.03 m/s (rolling slowly on the
+      # ground needs ~40 % duty), so 40 with the tilt guard as the backstop.
+      max_excess: 40.0
       breakaway_speed: 0.03
     tilt:
       # Tilt guard (ugv_base/tilt.py), a backstop behind pid.max_excess: when the front

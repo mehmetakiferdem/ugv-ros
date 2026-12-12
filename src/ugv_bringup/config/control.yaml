@@ -23,8 +23,11 @@ explore_node:
     # Autonomous mode ('auto'), ugv_control/explore.py.
     speed: 0.20                      # cruise [m/s]; kept low, the front lifts on hard pulls
     turn_speed: 1.0                  # [rad/s]
-    stop_distance: 0.20              # front clearance that starts a recovery [m]
-    slow_distance: 0.60              # full speed beyond this [m]
+    min_speed: 0.08                  # slower than this the wheels stall on the ground
+    # stop_distance matches the lidar brake's slow_distance: auto decides before the brake
+    # starts scaling the speed down (scaled to a crawl the robot stalled in front of it).
+    stop_distance: 0.35              # front clearance that starts a recovery [m]
+    slow_distance: 0.80              # full speed beyond this [m]
     open_distance: 0.60              # a rotate recovery ends once this much is free ahead
     side_margin: 0.03
     backup_distance: 0.25            # recovery: reverse this far if the rear is clear [m]

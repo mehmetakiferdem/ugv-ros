@@ -56,7 +56,7 @@ def hallway(width, end):
 
 def test_slows_down_as_the_way_closes():
     ex = make()
-    feed(ex, scan(hallway(0.6, 0.12 + 0.4)))    # 0.4 m between the front edge and the end wall
+    feed(ex, scan(hallway(0.6, 0.12 + 0.5)))    # 0.5 m between the front edge and the end wall
     linear, _ = ex.step(0.0)
     assert 0.0 < linear < ex.cfg.speed
 
@@ -92,10 +92,10 @@ def test_own_parts_inside_the_footprint_are_ignored():
 def test_closed_box_backs_up_then_rotates_then_gets_stuck():
     cfg = ExploreConfig(max_recoveries=2, rotate_timeout=1.0, backup_time=0.5)
     ex = make(cfg)
-    feed(ex, scan(lambda a: 0.35))               # surrounded: ~0.2 m free ahead
+    feed(ex, scan(lambda a: 0.46))               # surrounded: ~0.33 m free ahead
     t = 0.0
     linear, _ = ex.step(t)
-    # rear corridor: ~0.32 - 0.07 = 0.25 > stop_distance -> back up first
+    # rear corridor: ~0.45 - 0.07 = 0.38 > stop_distance -> back up first
     assert ex.state == 'backup' and linear < 0.0
     states = set()
     for _ in range(200):
@@ -166,4 +166,21 @@ def test_nothing_open_in_the_cruise_window_starts_a_recovery():
     ex = make()
     feed(ex, scan(lambda a: 0.12 + 0.05 if abs(a) <= math.radians(110) else None))
     ex.step(0.0)
+    assert ex.state in ('backup', 'rotate')
+
+
+def test_never_crawls_just_outside_stop_distance():
+    ex = make()
+    feed(ex, scan(hallway(0.6, 0.12 + ex.cfg.stop_distance + 0.01)))
+    linear, _ = ex.step(0.0)
+    assert linear >= ex.cfg.min_speed
+
+
+def test_slow_command_that_does_not_move_is_caught():
+    ex = make(ExploreConfig(stuck_time=1.0))
+    feed(ex, scan(hallway(0.6, 0.12 + ex.cfg.stop_distance + 0.01)))
+    t = 0.0
+    for _ in range(15):
+        ex.step(t, measured_speed=0.0)
+        t += 0.1
     assert ex.state in ('backup', 'rotate')

@@ -32,10 +32,11 @@ import numpy as np
 @dataclass
 class ExploreConfig:
     speed: float = 0.20               # cruise speed [m/s]
+    min_speed: float = 0.08           # slower than this the wheels do not move on the ground
     turn_speed: float = 1.0           # [rad/s]
     k_heading: float = 1.5            # angular = k_heading * heading error
-    stop_distance: float = 0.20       # front clearance that starts a recovery [m]
-    slow_distance: float = 0.60       # full speed beyond this clearance [m]
+    stop_distance: float = 0.35       # front clearance that starts a recovery [m]
+    slow_distance: float = 0.80       # full speed beyond this clearance [m]
     open_distance: float = 0.60       # clearance that ends a rotate recovery [m]
     horizon: float = 2.0              # clearances beyond this count the same [m]
     max_heading: float = math.radians(100)
@@ -170,14 +171,16 @@ class Explorer:
         else:
             span = max(cfg.slow_distance - cfg.stop_distance, 1e-6)
             scale = min(max((front - cfg.stop_distance) / span, 0.0), 1.0)
-            linear = cfg.speed * scale * math.cos(heading)
+            # Never crawl: below min_speed the wheels stall and the robot hovered just
+            # outside stop_distance for good (2026-12-12, 0.009 m/s commanded).
+            linear = max(cfg.speed * scale * math.cos(heading), cfg.min_speed)
         angular = max(-cfg.turn_speed, min(cfg.turn_speed, cfg.k_heading * heading))
         if abs(angular) < 0.3 and linear == 0.0 and heading != 0.0:
             angular = math.copysign(0.3, heading)     # enough to actually turn on the spot
         if heading:
             self.turn_dir = math.copysign(1.0, heading)
 
-        if linear > 0.05 and abs(measured_speed) < cfg.stuck_speed:
+        if linear > 0.02 and abs(measured_speed) < cfg.stuck_speed:
             if self.still_since is None:
                 self.still_since = now
             elif now - self.still_since > cfg.stuck_time:

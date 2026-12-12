@@ -96,6 +96,10 @@ def _setup(context):
     if not sim:
         actions.append(Node(
             package='ugv_base', executable='ugv_base_node', output='screen',
+            # Higher CPU priority: under CPU load the encoder thread could not get the
+            # GIL, the counts stalled and the speed loop drove the motors to 100 %.
+            # Without root, nice only prints a warning and the node still starts.
+            prefix='nice -n -15',
             parameters=[hardware, {
                 'backend': backend,
                 'wheel_radius': float(geometry['wheel_radius']),

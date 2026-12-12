@@ -33,6 +33,7 @@ from ugv_line import adc_serial
 from ugv_line.calibration import CalibrationSession
 from ugv_line.line_math import read_line, sensor_positions
 from ugv_line.qtr import dark_channels, read_decay_us
+from ugv_hal.executor import spin
 
 SERIAL_TIMEOUT = 0.5      # no frame for this long stops publishing (and the follow command)
 
@@ -95,6 +96,9 @@ class LineSensorNode(Node):
         self.declare_parameter('digital.bias', 'as-is')
         self.declare_parameter('serial.port', '/dev/ttyS3')
         self.declare_parameter('serial.baudrate', 115200)
+        # The Deneyap firmware sends 50 frames/s (PERIOD_MS = 20); polling faster only
+        # wakes the executor for nothing.
+        self.declare_parameter('serial.rate', 50.0)
         self.declare_parameter('serial.calibration', '~/.ugv/line_calibration.json')
 
         p = lambda name: self.get_parameter(name).value  # noqa: E731
@@ -161,7 +165,7 @@ class LineSensorNode(Node):
         self.create_subscription(Twist, 'cmd_vel', self._calibration_command, 10)
         self.calibration_pub = self.create_publisher(String, 'line/calibration_status', 1)
         self.create_timer(0.5, self._publish_calibration_status)
-        self.create_timer(1.0 / p('rate'), self._tick_serial)
+        self.create_timer(1.0 / p('serial.rate'), self._tick_serial)
         self.get_logger().info(
             f'serial: Deneyap {self.port_name} @ {self.baudrate}, calibration '
             + ('loaded' if self.calibration else f'MISSING ({self.calibration_path})'))
@@ -302,7 +306,7 @@ def main(args=None):
     rclpy.init(args=args)
     node = LineSensorNode()
     try:
-        rclpy.spin(node)
+        spin(node)
     except KeyboardInterrupt:
         pass
     finally:

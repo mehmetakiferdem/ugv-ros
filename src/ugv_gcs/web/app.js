@@ -8,10 +8,10 @@ const API = {
   estopActive: ['/ugv/estop_active', 'std_msgs/msg/Bool'],
   obstacle: ['/ugv/obstacle_distance', 'std_msgs/msg/Float32'],
   pose: ['/ugv/robot_pose', 'geometry_msgs/msg/PoseStamped'],
-  odom: ['/wheel/odom', 'nav_msgs/msg/Odometry'],
+  speed: ['/ugv/ui/speed', 'geometry_msgs/msg/Twist'],
   map: ['/map', 'nav_msgs/msg/OccupancyGrid'],
   plan: ['/plan', 'nav_msgs/msg/Path'],
-  line: ['/line/state', 'ugv_interfaces/msg/LineState'],
+  line: ['/ugv/ui/line', 'ugv_interfaces/msg/LineState'],
   lineStatus: ['/line_follower/status', 'std_msgs/msg/String'],
   calibrationStatus: ['/line/calibration_status', 'std_msgs/msg/String'],
   calibrateWhite: ['/line/calibrate_white', 'std_srvs/srv/Trigger'],
@@ -112,8 +112,9 @@ function subscribeAll() {
     $('pose').textContent = `${p.x.toFixed(2)}, ${p.y.toFixed(2)} (${m.header.frame_id})`;
     drawMap();
   });
-  topic(API.odom, { throttle_rate: 200 }).subscribe((m) => {
-    const t = m.twist.twist;
+  // speed and line come from robot_pose_node at 10 Hz: subscribing to the 50 Hz
+  // /wheel/odom and /line/state woke rosbridge for every message (a full CPU core).
+  topic(API.speed, { throttle_rate: 200 }).subscribe((t) => {
     $('speed').textContent = `${t.linear.x.toFixed(2)} m/s · ${t.angular.z.toFixed(2)} rad/s`;
   });
   // CBOR: the map arrives as binary without JSON conversion; converting it to

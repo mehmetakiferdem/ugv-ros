@@ -12,7 +12,9 @@
 
   <exec_depend>ugv_interfaces</exec_depend>
   <exec_depend>rclpy</exec_depend>
+  <exec_depend>ugv_hal</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
   <exec_depend>tf2_ros_py</exec_depend>
   <exec_depend>rosbridge_server</exec_depend>
 

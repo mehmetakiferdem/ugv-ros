@@ -25,6 +25,7 @@ from std_srvs.srv import SetBool
 from ugv_control.mux import CommandMux
 from ugv_control.safety import corridor_gap, Footprint, LidarPose, limit_linear
 from ugv_interfaces.srv import SetMode
+from ugv_hal.executor import spin
 
 LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
@@ -172,7 +173,7 @@ def main(args=None):
     rclpy.init(args=args)
     node = ModeManagerNode()
     try:
-        rclpy.spin(node)
+        spin(node)
     except KeyboardInterrupt:
         pass
     finally:

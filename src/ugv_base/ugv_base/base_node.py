@@ -29,6 +29,7 @@ from ugv_base.drivetrain import build_drivetrain
 from ugv_base.encoder import multiplier
 from ugv_base.kinematics import (
     WheelOdometry, counts_to_distance, limit_wheels, twist_to_wheels, wheels_to_twist)
+from ugv_hal.executor import spin
 
 
 class BaseNode(Node):
@@ -185,7 +186,7 @@ def main(args=None):
     rclpy.init(args=args)
     node = BaseNode()
     try:
-        rclpy.spin(node)
+        spin(node)
     except KeyboardInterrupt:
         pass
     finally:

@@ -37,10 +37,20 @@ class WheelSpeedController:
       goes silent) the integral used to lock the duty at 100% and wipe out the
       difference between the two wheels (the turn); with the limit it stays at
       feedforward + a small correction.
+    - max_excess: torque limit. A DC motor's torque follows the duty above the one
+      its speed alone needs (back EMF ~ kff * measured / max_speed * 100). Once the
+      wheel turns (|measured| >= breakaway_speed) the duty is held within
+      max_excess of that; below it the full duty stays available to break the
+      static friction. On the ground the wheels stuck until ~55-60 % and then
+      pulled away with ~45 % more than rolling needed, lifting the front
+      (2026-12-12). When the limit bites, the integral is recomputed to match the
+      limited duty (back-calculation), so it cannot push again afterwards.
+      0 = no limit.
     """
 
     def __init__(self, kp: float, ki: float, kff: float, max_speed: float,
-                 min_duty: float = 0.0, max_duty: float = 100.0, i_limit: float = 30.0):
+                 min_duty: float = 0.0, max_duty: float = 100.0, i_limit: float = 30.0,
+                 max_excess: float = 0.0, breakaway_speed: float = 0.03):
         if max_speed <= 0.0:
             raise ValueError('max_wheel_speed must be positive')
         self.kp = kp
@@ -50,6 +60,8 @@ class WheelSpeedController:
         self.min_duty = min_duty
         self.max_duty = max_duty
         self.i_limit = i_limit
+        self.max_excess = max_excess
+        self.breakaway_speed = breakaway_speed
         self.integral = 0.0
 
     def reset(self):
@@ -76,6 +88,11 @@ class WheelSpeedController:
 
         duty = feedforward + self.kp * error + self.ki * self.integral
         duty = max(-self.max_duty, min(self.max_duty, duty))
+        limited = self._limit_torque(duty, target, measured)
+        if limited != duty:
+            duty = limited
+            if self.ki > 0.0:
+                self.integral = (duty - feedforward - self.kp * error) / self.ki
         if duty * target > 0.0 and abs(duty) < self.min_duty:
             duty = math.copysign(self.min_duty, duty)
         elif duty * target <= 0.0:
@@ -83,6 +100,16 @@ class WheelSpeedController:
             # H-bridge in reverse makes the wheel judder.
             duty = 0.0
         return duty
+
+    def _limit_torque(self, duty: float, target: float, measured: float) -> float:
+        if self.max_excess <= 0.0 or abs(measured) < self.breakaway_speed:
+            return duty
+        if measured * target <= 0.0:
+            return duty           # turning against its own motion: leave it to the PI
+        back_emf = self.kff * measured / self.max_speed * 100.0
+        if target > 0.0:
+            return min(duty, back_emf + self.max_excess)
+        return max(duty, back_emf - self.max_excess)
 
 
 class LowPassFilter:

@@ -14,6 +14,22 @@ mode_manager_node:
       slow_distance: 0.35
       side_margin: 0.01              # margin beyond the body edge; increase if the corners rub
       scan_timeout: 0.5
+      # Modes the brake acts in. Manual is left out on purpose: the operator can drive
+      # up to and past an obstacle (2026-12-12); the distance is still shown in the UI.
+      modes: ["line", "nav", "auto"]
+
+explore_node:
+  ros__parameters:
+    # Autonomous mode ('auto'), ugv_control/explore.py.
+    speed: 0.20                      # cruise [m/s]; kept low, the front lifts on hard pulls
+    turn_speed: 1.0                  # [rad/s]
+    stop_distance: 0.20              # front clearance that starts a recovery [m]
+    slow_distance: 0.60              # full speed beyond this [m]
+    open_distance: 0.60              # a rotate recovery ends once this much is free ahead
+    side_margin: 0.03
+    backup_distance: 0.25            # recovery: reverse this far if the rear is clear [m]
+    max_recoveries: 4                # more within recovery_window -> stuck, waits for the operator
+    recovery_window: 30.0
 
 line_follower_node:
   ros__parameters:

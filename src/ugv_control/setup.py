@@ -20,6 +20,7 @@ setup(
     entry_points={
         'console_scripts': [
             'mode_manager_node = ugv_control.mode_manager_node:main',
+            'explore_node = ugv_control.explore_node:main',
         ],
     },
 )

@@ -70,3 +70,36 @@ def test_turn_survives_measurement_dropout():
         dl = left.update(0.30, 0.0, 0.02)
         dr = right.update(0.50, 0.0, 0.02)
     assert dr - dl > 10.0
+
+
+def test_torque_limit_caps_duty_once_turning():
+    pid = WheelSpeedController(60, 300, 1.0, 0.88, min_duty=30, i_limit=60, max_excess=30)
+    for _ in range(50):                       # stuck: the integral builds up
+        pid.update(0.3, 0.0, 0.02)
+    stuck = pid.update(0.3, 0.0, 0.02)
+    assert stuck > 60                          # full duty available to break free
+    moving = pid.update(0.3, 0.1, 0.02)        # broke free at 0.1 m/s
+    back_emf = 0.1 / 0.88 * 100
+    assert moving <= back_emf + 30 + 1e-6
+    # back-calculation: the integral now matches the limited duty, no push afterwards
+    again = pid.update(0.3, 0.1, 0.02)
+    assert again <= back_emf + 30 + 1e-6
+
+
+def test_torque_limit_off_by_default_and_below_breakaway():
+    pid = WheelSpeedController(60, 300, 1.0, 0.88, min_duty=30, i_limit=60)
+    for _ in range(50):
+        pid.update(0.3, 0.0, 0.02)
+    assert pid.update(0.3, 0.1, 0.02) > 0.1 / 0.88 * 100 + 30
+    limited = WheelSpeedController(60, 300, 1.0, 0.88, min_duty=30, i_limit=60, max_excess=30)
+    for _ in range(50):
+        limited.update(0.3, 0.0, 0.02)
+    assert limited.update(0.3, 0.02, 0.02) > 0.02 / 0.88 * 100 + 30
+
+
+def test_torque_limit_reverse():
+    pid = WheelSpeedController(60, 300, 1.0, 0.88, min_duty=30, i_limit=60, max_excess=30)
+    for _ in range(50):
+        pid.update(-0.3, 0.0, 0.02)
+    duty = pid.update(-0.3, -0.1, 0.02)
+    assert duty >= -0.1 / 0.88 * 100 - 30 - 1e-6

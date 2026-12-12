@@ -5,13 +5,14 @@ At any moment only the active mode's source reaches the motors:
     manual -> teleop      (/cmd_vel/teleop)
     line   -> line        (/cmd_vel/line)
     nav    -> nav         (/cmd_vel/nav)
+    auto   -> auto        (/cmd_vel/auto, explore_node)
 The emergency stop (estop) overrides everything. With teleop_takeover on, a
 non-zero teleop command arriving while in another mode switches the robot to
 manual: the operator can always step in.
 """
 
-MODES = ('idle', 'manual', 'line', 'nav')
-SOURCE_OF_MODE = {'manual': 'teleop', 'line': 'line', 'nav': 'nav'}
+MODES = ('idle', 'manual', 'line', 'nav', 'auto')
+SOURCE_OF_MODE = {'manual': 'teleop', 'line': 'line', 'nav': 'nav', 'auto': 'auto'}
 
 
 def is_moving(linear: float, angular: float, eps: float = 1e-3) -> bool:

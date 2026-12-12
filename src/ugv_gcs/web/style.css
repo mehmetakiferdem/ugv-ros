@@ -48,6 +48,7 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .mode-manual { background: var(--accent); }
 .mode-line { background: var(--ok); color: #071a10; }
 .mode-nav { background: var(--warn); color: #241600; }
+.mode-auto { background: #7c5cff; }
 .mode-estop { background: var(--danger); }
 
 .conn { display: flex; align-items: center; gap: 6px; }
@@ -108,7 +109,7 @@ main {
 
 .muted { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
 
-.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .modes.two { grid-template-columns: repeat(2, 1fr); }
 button:disabled { opacity: .5; cursor: wait; }
 .muted.ok { color: var(--ok); }

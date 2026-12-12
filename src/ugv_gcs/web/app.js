@@ -24,6 +24,7 @@ const API = {
   saveMap: ['/ugv/save_map', 'ugv_interfaces/srv/SaveMap'],
   resetMap: ['/ugv/reset_map', 'std_srvs/srv/Trigger'],
   lidar: ['/ugv/lidar', 'ugv_interfaces/msg/LidarStatus'],
+  autoStatus: ['/ugv/auto/status', 'std_msgs/msg/String'],
   setLidar: ['/ugv/set_lidar', 'ugv_interfaces/srv/SetLidar'],
 };
 const ROSBRIDGE_PORT = 9090;
@@ -131,6 +132,10 @@ function subscribeAll() {
     catch (e) { log('Could not read the calibration status message', 'warn'); }
   });
   topic(API.lidar).subscribe((m) => { state.lidar = m; renderLidar(); });
+  topic(API.autoStatus).subscribe((m) => {
+    $('auto-status').textContent = m.data;
+    if (m.data.startsWith('stuck')) log(`auto: ${m.data}`, 'warn');
+  });
   topic(API.rosout, { queue_length: 20 }).subscribe((m) => {
     if (m.level >= 30 || (m.level >= 20 && OUR_NODES.test(m.name))) {
       log(`${m.name}: ${m.msg}`, m.level >= 40 ? 'error' : m.level >= 30 ? 'warn' : 'info');

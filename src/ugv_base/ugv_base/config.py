@@ -38,6 +38,21 @@ DEFAULTS = {
     'pid.min_duty': 0.0,
     'pid.max_duty': 100.0,
     'pid.i_limit': 30.0,              # upper limit of the integral's duty contribution [%]
+    'pid.max_excess': 0.0,            # torque limit: duty above back EMF once turning [%]; 0 = off
+    'pid.breakaway_speed': 0.03,      # below this [m/s] the torque limit is off (static friction)
+
+    # Tilt guard (ugv_base/tilt.py): cuts the forward duty when the front lifts.
+    'tilt.enabled': True,
+    'tilt.start_deg': 5.0,            # nose-up angle where the cut begins [deg]
+    'tilt.kp': 5.0,                   # duty % per degree above start_deg
+    'tilt.kd': 0.2,                   # duty % per deg/s of nose-up rate
+    'tilt.max_cut': 40.0,             # [%]; cutting it all slams the front down and it bucks
+    'tilt.rate_tau': 0.05,            # nose-up rate low-pass [s]
+    'tilt.fuse_tau': 1.0,             # accelerometer correction of the gyro integral [s]
+    'tilt.integral_bleed': 0.8,       # PI integral factor per control step while cutting
+    'tilt.imu_roll': 0.0,             # IMU mount (the launch file passes it from robot.yaml)
+    'tilt.imu_pitch': 0.0,
+    'tilt.imu_yaw': 0.0,
 
     'odom_frame': 'odom',
     'base_frame': 'base_link',

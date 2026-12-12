@@ -103,3 +103,14 @@ def test_torque_limit_reverse():
         pid.update(-0.3, 0.0, 0.02)
     duty = pid.update(-0.3, -0.1, 0.02)
     assert duty >= -0.1 / 0.88 * 100 - 30 - 1e-6
+
+
+def test_torque_limit_can_be_skipped_for_turns_and_reversing():
+    def run(limit):
+        pid = WheelSpeedController(60, 300, 1.0, 0.88, min_duty=30, i_limit=60, max_excess=40)
+        for _ in range(50):                    # skidding on the spot: wound up
+            pid.update(0.3, 0.0, 0.02, limit_torque=limit)
+        return pid.update(0.3, 0.1, 0.02, limit_torque=limit)
+    cap = 0.1 / 0.88 * 100 + 40
+    assert run(True) <= cap + 1e-6
+    assert run(False) > cap

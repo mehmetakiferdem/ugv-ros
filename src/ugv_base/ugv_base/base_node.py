@@ -158,7 +158,9 @@ class BaseNode(Node):
             self.last_counts = counts
             dist = [counts_to_distance(d, self.cpr, self.radius) for d in deltas]
             speeds = [self.filters[i].step(dist[i] / dt) for i in range(2)]
-            duties = [self.pids[i].update(ramped[i], speeds[i], dt) for i in range(2)]
+            # Only both wheels pushing forward lift the front (see control.py max_excess).
+            forward = ramped[0] > 0.0 and ramped[1] > 0.0
+            duties = [self.pids[i].update(ramped[i], speeds[i], dt, forward) for i in range(2)]
         else:
             dist = [ramped[i] * dt for i in range(2)]
             speeds = list(ramped)

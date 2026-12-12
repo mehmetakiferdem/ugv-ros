@@ -45,7 +45,10 @@ class WheelSpeedController:
       pulled away with ~45 % more than rolling needed, lifting the front
       (2026-12-12). When the limit bites, the integral is recomputed to match the
       limited duty (back-calculation), so it cannot push again afterwards.
-      0 = no limit.
+      0 = no limit. The caller passes limit_torque=False when the push cannot lift
+      the front: turning on the spot (the two reaction torques cancel; the treaded
+      tyres need full torque to skid, at 40 % the robot turned at 0.2 of 1 rad/s)
+      and reversing (the reaction presses the front down).
     """
 
     def __init__(self, kp: float, ki: float, kff: float, max_speed: float,
@@ -67,7 +70,8 @@ class WheelSpeedController:
     def reset(self):
         self.integral = 0.0
 
-    def update(self, target: float, measured: float, dt: float) -> float:
+    def update(self, target: float, measured: float, dt: float,
+               limit_torque: bool = True) -> float:
         if abs(target) < 1e-4:
             self.reset()
             return 0.0
@@ -88,7 +92,7 @@ class WheelSpeedController:
 
         duty = feedforward + self.kp * error + self.ki * self.integral
         duty = max(-self.max_duty, min(self.max_duty, duty))
-        limited = self._limit_torque(duty, target, measured)
+        limited = self._limit_torque(duty, target, measured) if limit_torque else duty
         if limited != duty:
             duty = limited
             if self.ki > 0.0:

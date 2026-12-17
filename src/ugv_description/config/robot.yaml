@@ -37,11 +37,14 @@ imu:                       # ICM-20948 on the T3 Gemstone O1 board
 lidar:                     # centre of the RPLIDAR A1 rotating head
   x: 0.01
   y: 0.0
-  z: 0.12
-  # Angle of the lidar's 0° arrow relative to the base_link x axis. In the kit the lidar
-  # is mounted rotated 180° (2026-10-28, a box placed in front of the robot showed up at
-  # -179° in /scan). To re-measure: field test step 8 (https://docs.t3gemstone.org/en/projects/ugv-ros/field-test#8-lidar).
-  yaw: 3.124
+  z: 0.163                 # 2026-12-12: scan plane 20-21 cm above the ground (0.205 - wheel_radius);
+                           # anything lower than that is invisible to the brake and auto mode
+  # Angle of the lidar's 0° arrow relative to the base_link x axis. On the first kit the
+  # lidar was mounted rotated 180° (2026-10-28: a box in front showed up at -179° in /scan,
+  # yaw 3.124). On this robot it faces forward (2026-12-12: an armchair 20 cm in front of the
+  # nose was seen behind the robot with 3.124), so the same small offset without the 180°.
+  # Check it on every robot: field test step 8 (https://docs.t3gemstone.org/en/projects/ugv-ros/field-test#8-lidar).
+  yaw: -0.018
 line_sensor:               # centre of the line sensor array
   x: 0.12
   y: 0.0

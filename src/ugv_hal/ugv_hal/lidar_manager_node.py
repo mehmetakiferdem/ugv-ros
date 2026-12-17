@@ -33,6 +33,7 @@ from sensor_msgs.msg import LaserScan
 from ugv_hal.lidar import (choose_source, find_usb_port, load_choice, RateMeter, save_choice,
                            sllidar_arguments, SOURCES)
 from ugv_hal.pwm import open_pwm
+from ugv_hal.executor import spin
 
 LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 PR_SET_PDEATHSIG = 1
@@ -219,7 +220,7 @@ def main(args=None):
     rclpy.init(args=args)
     node = LidarManagerNode()
     try:
-        rclpy.spin(node)
+        spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:

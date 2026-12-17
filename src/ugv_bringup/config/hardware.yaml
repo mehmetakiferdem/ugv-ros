@@ -40,7 +40,7 @@ ugv_base_node:
 
     max_wheel_speed: 0.88            # wheel speed at 100% duty [m/s]; hw_check sweep:
                                      # right 0.878, left 0.885 (the smaller one, 2026-11-06)
-    max_accel: 0.6                   # start/stop acceleration [m/s^2]; 1.0 felt harsh
+    max_accel: 0.3                   # start/stop acceleration [m/s^2]; 1.0 felt harsh, 0.6 lifted the front on pull-away (2026-12-12)
     control_rate: 50.0
     cmd_timeout: 0.5
     speed_filter_alpha: 0.5
@@ -51,6 +51,24 @@ ugv_base_node:
       min_duty: 30.0                 # starts at 20–25% in the air; on the ground the inner wheel stalled at 20% in turns (2026-11-09)
       max_duty: 100.0
       i_limit: 60.0                  # integral contribution limit [%]; at 30 the treaded tires couldn't turn in curves (2026-11-09)
+      # Torque limit (ugv_base/control.py): once a wheel turns (> breakaway_speed) its duty
+      # stays within max_excess of what the speed alone needs. 2026-12-12: the front lifted
+      # at 42-53 % above that; at 30 the robot crawled at 0.03 m/s (rolling slowly on the
+      # ground needs ~40 % duty), so 40 with the tilt guard as the backstop.
+      max_excess: 40.0
+      breakaway_speed: 0.03
+    tilt:
+      # Tilt guard (ugv_base/tilt.py), a backstop behind pid.max_excess: when the front
+      # lifts the forward duty is cut: cut = kp * (angle - start_deg) + kd * nose-up rate.
+      # 2026-12-12: normal driving bounced the front by up to ~4 deg; wheelies reached
+      # 12-14 deg at 100-120 deg/s. Cutting all of the duty slammed the front down and the
+      # robot bucked at ~3 Hz, so max_cut stays well below 100. IMU mount: robot.yaml.
+      enabled: true
+      start_deg: 5.0
+      kp: 5.0
+      kd: 0.2
+      max_cut: 40.0
+      integral_bleed: 0.8            # PI integral factor per control step while cutting
 
 line_sensor_node:
   ros__parameters:
@@ -64,6 +82,7 @@ line_sensor_node:
     serial:
       port: /dev/ttyS3               # UART-MAIN1: T3 Gemstone O1 TX pin 8, RX pin 10
       baudrate: 115200
+      rate: 50.0                     # poll rate; the firmware sends 50 frames/s
       calibration: ~/.ugv/line_calibration.json   # written by /line/calibrate_white + _black
     # digital / qtr_rc: left to right (from behind the robot, facing forward) D1 ... D8.
     # D4/D8 are on pin 3/5: disable the i2c1 overlay first (pin 37 went to IN3, pin 26 to the lidar).

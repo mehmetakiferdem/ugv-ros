@@ -1,11 +1,13 @@
 """mode_manager_node: the robot's single /cmd_vel source.
 
-Inputs     : /cmd_vel/teleop, /cmd_vel/line, /cmd_vel/nav, /scan, /goal_pose
+Inputs     : /cmd_vel/teleop, /cmd_vel/line, /cmd_vel/nav, /cmd_vel/auto, /scan, /goal_pose
 Outputs    : /cmd_vel, /ugv/mode (latched String), /ugv/estop_active (latched Bool),
              /ugv/obstacle_distance (Float32, distance from the body to the nearest
              obstacle in the corridor along the direction of travel)
 Services   : /ugv/set_mode (ugv_interfaces/SetMode), /ugv/estop (std_srvs/SetBool)
 
+The lidar brake acts only in the modes listed in safety.modes; in manual mode the
+operator drives through (the obstacle distance is still published for the UI).
 When a goal arrives on /goal_pose (GCS or RViz) the node switches to 'nav' mode
 automatically. Nav2 goals are cancelled when leaving nav mode or on emergency stop.
 """
@@ -25,6 +27,7 @@ from std_srvs.srv import SetBool
 from ugv_control.mux import CommandMux
 from ugv_control.safety import corridor_gap, Footprint, LidarPose, limit_linear
 from ugv_interfaces.srv import SetMode
+from ugv_hal.executor import spin
 
 LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
@@ -41,6 +44,7 @@ class ModeManagerNode(Node):
         self.declare_parameter('safety.slow_distance', 0.35)
         self.declare_parameter('safety.side_margin', 0.01)
         self.declare_parameter('safety.scan_timeout', 0.5)
+        self.declare_parameter('safety.modes', ['line', 'nav', 'auto'])
         # Body limits; robot.launch.py fills them in from robot.yaml.
         self.declare_parameter('footprint.front', 0.17)
         self.declare_parameter('footprint.rear', 0.09)
@@ -58,6 +62,7 @@ class ModeManagerNode(Node):
         self.slow_distance = p('safety.slow_distance')
         self.side_margin = p('safety.side_margin')
         self.scan_timeout = p('safety.scan_timeout')
+        self.safety_modes = set(p('safety.modes'))
         self.body = Footprint(p('footprint.front'), p('footprint.rear'),
                               p('footprint.half_width'))
         self.scan = None
@@ -69,7 +74,7 @@ class ModeManagerNode(Node):
         self.estop_pub = self.create_publisher(Bool, 'ugv/estop_active', LATCHED)
         self.obstacle_pub = self.create_publisher(Float32, 'ugv/obstacle_distance', 10)
 
-        for source in ('teleop', 'line', 'nav'):
+        for source in ('teleop', 'line', 'nav', 'auto'):
             self.create_subscription(
                 Twist, f'cmd_vel/{source}',
                 lambda msg, s=source: self._on_cmd(s, msg), 10)
@@ -150,9 +155,11 @@ class ModeManagerNode(Node):
         if self.safety and linear != 0.0:
             distance = self._obstacle_distance(forward=linear > 0.0)
             if distance is not None:
-                linear = math.copysign(
-                    limit_linear(abs(linear), distance, self.stop_distance, self.slow_distance),
-                    linear)
+                if self.mux.mode in self.safety_modes:
+                    linear = math.copysign(
+                        limit_linear(abs(linear), distance, self.stop_distance,
+                                     self.slow_distance),
+                        linear)
                 self.obstacle_pub.publish(Float32(data=float(min(distance, 99.0))))
         cmd = Twist()
         cmd.linear.x = linear
@@ -172,7 +179,7 @@ def main(args=None):
     rclpy.init(args=args)
     node = ModeManagerNode()
     try:
-        rclpy.spin(node)
+        spin(node)
     except KeyboardInterrupt:
         pass
     finally:

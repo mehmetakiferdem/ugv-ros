@@ -12,6 +12,7 @@ from std_msgs.msg import String
 
 from ugv_interfaces.msg import LineState
 from ugv_line.line_math import LineFollower, LineReading
+from ugv_hal.executor import spin
 
 LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
@@ -70,7 +71,7 @@ def main(args=None):
     rclpy.init(args=args)
     node = LineFollowerNode()
     try:
-        rclpy.spin(node)
+        spin(node)
     except KeyboardInterrupt:
         pass
     finally:

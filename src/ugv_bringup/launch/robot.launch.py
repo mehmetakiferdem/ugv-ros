@@ -27,6 +27,7 @@ Arguments:
   slam_mode    mapping | localization
   map          <path>           pose graph path without extension, for localization
   nav          true | false     Nav2
+  auto         true | false     autonomous exploration mode (explore_node, 'Auto' in the UI)
   gcs          true | false     rosbridge + web UI (http://<robot>:8000)
 """
 
@@ -52,6 +53,7 @@ ARGS = {
     'slam_mode': 'mapping',
     'map': '',
     'nav': 'false',
+    'auto': 'true',
     'gcs': 'true',
 }
 
@@ -105,6 +107,9 @@ def _setup(context):
                 'wheel_radius': float(geometry['wheel_radius']),
                 'wheel_separation': float(geometry['wheel_separation']),
                 'publish_tf': not fusion,
+                'tilt.imu_roll': float(geometry['imu']['roll']),
+                'tilt.imu_pitch': float(geometry['imu']['pitch']),
+                'tilt.imu_yaw': float(geometry['imu']['yaw']),
             }]))
 
     if flag('imu') and not mock and not sim:
@@ -143,6 +148,18 @@ def _setup(context):
             'lidar.y': float(geometry['lidar']['y']),
             'lidar.yaw': float(geometry['lidar']['yaw']),
         }]))
+    if flag('auto'):
+        actions.append(Node(
+            package='ugv_control', executable='explore_node', output='screen',
+            parameters=[control, {
+                'odom_topic': odom_topic,
+                'footprint.front': float(chassis['x'] + chassis['length'] / 2),
+                'footprint.rear': float(chassis['length'] / 2 - chassis['x']),
+                'footprint.half_width': float(chassis['width'] / 2),
+                'lidar.x': float(geometry['lidar']['x']),
+                'lidar.y': float(geometry['lidar']['y']),
+                'lidar.yaw': float(geometry['lidar']['yaw']),
+            }]))
 
     if flag('slam'):
         actions.append(_include('ugv_navigation', 'slam.launch.py', context,

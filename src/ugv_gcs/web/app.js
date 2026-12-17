@@ -8,10 +8,10 @@ const API = {
   estopActive: ['/ugv/estop_active', 'std_msgs/msg/Bool'],
   obstacle: ['/ugv/obstacle_distance', 'std_msgs/msg/Float32'],
   pose: ['/ugv/robot_pose', 'geometry_msgs/msg/PoseStamped'],
-  odom: ['/wheel/odom', 'nav_msgs/msg/Odometry'],
+  speed: ['/ugv/ui/speed', 'geometry_msgs/msg/Twist'],
   map: ['/map', 'nav_msgs/msg/OccupancyGrid'],
   plan: ['/plan', 'nav_msgs/msg/Path'],
-  line: ['/line/state', 'ugv_interfaces/msg/LineState'],
+  line: ['/ugv/ui/line', 'ugv_interfaces/msg/LineState'],
   lineStatus: ['/line_follower/status', 'std_msgs/msg/String'],
   calibrationStatus: ['/line/calibration_status', 'std_msgs/msg/String'],
   calibrateWhite: ['/line/calibrate_white', 'std_srvs/srv/Trigger'],
@@ -24,6 +24,7 @@ const API = {
   saveMap: ['/ugv/save_map', 'ugv_interfaces/srv/SaveMap'],
   resetMap: ['/ugv/reset_map', 'std_srvs/srv/Trigger'],
   lidar: ['/ugv/lidar', 'ugv_interfaces/msg/LidarStatus'],
+  autoStatus: ['/ugv/auto/status', 'std_msgs/msg/String'],
   setLidar: ['/ugv/set_lidar', 'ugv_interfaces/srv/SetLidar'],
 };
 const ROSBRIDGE_PORT = 9090;
@@ -112,8 +113,9 @@ function subscribeAll() {
     $('pose').textContent = `${p.x.toFixed(2)}, ${p.y.toFixed(2)} (${m.header.frame_id})`;
     drawMap();
   });
-  topic(API.odom, { throttle_rate: 200 }).subscribe((m) => {
-    const t = m.twist.twist;
+  // speed and line come from robot_pose_node at 10 Hz: subscribing to the 50 Hz
+  // /wheel/odom and /line/state woke rosbridge for every message (a full CPU core).
+  topic(API.speed, { throttle_rate: 200 }).subscribe((t) => {
     $('speed').textContent = `${t.linear.x.toFixed(2)} m/s · ${t.angular.z.toFixed(2)} rad/s`;
   });
   // CBOR: the map arrives as binary without JSON conversion; converting it to
@@ -130,6 +132,10 @@ function subscribeAll() {
     catch (e) { log('Could not read the calibration status message', 'warn'); }
   });
   topic(API.lidar).subscribe((m) => { state.lidar = m; renderLidar(); });
+  topic(API.autoStatus).subscribe((m) => {
+    $('auto-status').textContent = m.data;
+    if (m.data.startsWith('stuck')) log(`auto: ${m.data}`, 'warn');
+  });
   topic(API.rosout, { queue_length: 20 }).subscribe((m) => {
     if (m.level >= 30 || (m.level >= 20 && OUR_NODES.test(m.name))) {
       log(`${m.name}: ${m.msg}`, m.level >= 40 ? 'error' : m.level >= 30 ? 'warn' : 'info');

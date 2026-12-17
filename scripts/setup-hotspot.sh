@@ -36,6 +36,13 @@ if (( ${#PASS} < 8 || ${#PASS} > 63 )); then
     exit 1
 fi
 
+# Without a country the radio stays in the world domain ("00"), which beacons
+# weakly; as a client it learns the country from the access point, as an access
+# point it never does. UGV_WIFI_COUNTRY overrides TR.
+COUNTRY=${UGV_WIFI_COUNTRY:-TR}
+echo "options cfg80211 ieee80211_regdom=$COUNTRY" > /etc/modprobe.d/cfg80211-regdom.conf
+command -v iw >/dev/null && iw reg set "$COUNTRY" || true
+
 nmcli con delete "$CON" >/dev/null 2>&1 || true
 # 2.4 GHz channel 6: every phone and laptop sees it. pmf off: some clients do not
 # join an rtw88 access point with protected management frames. ipv4 shared: NM

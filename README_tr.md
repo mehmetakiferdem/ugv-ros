@@ -46,6 +46,8 @@ gemstone@t3-gem-o1:$ sudo bash scripts/start-native.sh
 
 `sudo bash scripts/install-service.sh 1` robotu her açılışta başlatır; `1` robotun `ROS_DOMAIN_ID` değeridir. İlk sürüşten önce Deneyap yazılımı, overlay'ler ve donanım kontrolleri için [kurulum](https://docs.t3gemstone.org/tr/projects/ugv-ros/installation) ve [saha testi](https://docs.t3gemstone.org/tr/projects/ugv-ros/field-test) kılavuzlarını izleyin.
 
+Wi-Fi ağı yoksa `sudo bash scripts/setup-hotspot.sh` robotu erişim noktası yapar (`T3-GEM-UGV`, şifre `t3t3t3t3`, her açılışta): ağa bağlanıp `http://10.42.0.1:8000` adresini açın. `sudo bash scripts/setup-hotspot.sh off` kayıtlı ağlara geri döner.
+
 ## Geliştirme ortamı
 
 Derleme, test ve donanımsız deneme için bilgisayarınızda ROS 2 gerekmez: Ubuntu 24.04 ve ROS 2 Jazzy içeren geliştirme ortamı `Dockerfile`'ın `box` aşamasından oluşturulur ve Distrobox ile açılır. Depo ortamın içinde `/home/workdir` olarak görünür.

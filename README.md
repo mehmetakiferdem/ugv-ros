@@ -46,6 +46,8 @@ gemstone@t3-gem-o1:$ sudo bash scripts/start-native.sh
 
 `sudo bash scripts/install-service.sh 1` starts the robot at every boot; `1` is its `ROS_DOMAIN_ID`. Before the first drive, follow the [installation](https://docs.t3gemstone.org/en/projects/ugv-ros/installation) and [field test](https://docs.t3gemstone.org/en/projects/ugv-ros/field-test) guides for the Deneyap firmware, the overlays and the hardware checks.
 
+Without a Wi-Fi network, `sudo bash scripts/setup-hotspot.sh` makes the robot an access point (`T3-GEM-UGV`, password `t3t3t3t3`, at every boot): join it and open `http://10.42.0.1:8000`. `sudo bash scripts/setup-hotspot.sh off` goes back to the saved networks.
+
 ## Development environment
 
 Building, testing and hardware-free trials need no ROS 2 on your computer: a development environment with Ubuntu 24.04 and ROS 2 Jazzy is built from the `box` stage of the `Dockerfile` and opened with Distrobox. The repository appears inside it as `/home/workdir`.

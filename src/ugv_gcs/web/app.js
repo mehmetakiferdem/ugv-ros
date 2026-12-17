@@ -18,7 +18,6 @@ const API = {
   calibrateBlack: ['/line/calibrate_black', 'std_srvs/srv/Trigger'],
   rosout: ['/rosout', 'rcl_interfaces/msg/Log'],
   teleop: ['/cmd_vel/teleop', 'geometry_msgs/msg/Twist'],
-  goal: ['/goal_pose', 'geometry_msgs/msg/PoseStamped'],
   setMode: ['/ugv/set_mode', 'ugv_interfaces/srv/SetMode'],
   estop: ['/ugv/estop', 'std_srvs/srv/SetBool'],
   saveMap: ['/ugv/save_map', 'ugv_interfaces/srv/SaveMap'],
@@ -34,7 +33,7 @@ const $ = (id) => document.getElementById(id);
 let ros = null;
 let connected = false;
 const state = {
-  mode: 'idle', estop: false, map: null, pose: null, plan: [], goal: null, obstacleAt: 0,
+  mode: 'idle', estop: false, map: null, pose: null, plan: [], obstacleAt: 0,
   lidar: null, lidarBusy: false,
 };
 
@@ -397,12 +396,6 @@ function toCanvas(x, y) {
     view.oy + (m.h - (y - m.origin.y) / m.resolution) * view.scale];
 }
 
-function toWorld(cx, cy) {
-  const m = state.map;
-  return [m.origin.x + (cx - view.ox) / view.scale * m.resolution,
-    m.origin.y + (m.h - (cy - view.oy) / view.scale) * m.resolution];
-}
-
 function yawOf(q) {
   return Math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
 }
@@ -434,14 +427,6 @@ function drawMap() {
     });
     ctx.stroke();
   }
-  if (state.goal) {
-    const [x, y] = toCanvas(state.goal[0], state.goal[1]);
-    ctx.strokeStyle = '#f0a830';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(x, y, Math.max(6, px(0.08)), 0, 2 * Math.PI);
-    ctx.stroke();
-  }
   if (state.pose && state.pose.header.frame_id === 'map') {
     const p = state.pose.pose.position;
     const [x, y] = toCanvas(p.x, p.y);
@@ -460,35 +445,6 @@ function drawMap() {
     ctx.restore();
   }
 }
-
-canvas.addEventListener('click', (e) => {
-  if (calibration.active) return;
-  if (!$('goal-mode').checked || !state.map || !view || !connected) return;
-  if (state.estop) { log('cannot set a goal while the emergency stop is active', 'warn'); return; }
-  const rect = canvas.getBoundingClientRect();
-  const dpr = canvas.width / rect.width;
-  const [x, y] = toWorld((e.clientX - rect.left) * dpr, (e.clientY - rect.top) * dpr);
-  let yaw = 0;
-  if (state.pose && state.pose.header.frame_id === 'map') {
-    const p = state.pose.pose.position;
-    yaw = Math.atan2(y - p.y, x - p.x);
-  }
-  // Switch the mode to nav explicitly first, so that mode_manager picking up
-  // /goal_pose does not hinge on a single message.
-  call(API.setMode, { mode: 'nav' }, (res) => {
-    if (!res.success) { log(`could not set goal: ${res.message}`, 'warn'); return; }
-    state.goal = [x, y];
-    topic(API.goal).publish(new ROSLIB.Message({
-      header: { frame_id: 'map', stamp: { sec: 0, nanosec: 0 } },
-      pose: {
-        position: { x, y, z: 0 },
-        orientation: { x: 0, y: 0, z: Math.sin(yaw / 2), w: Math.cos(yaw / 2) },
-      },
-    }));
-    log(`goal: ${x.toFixed(2)}, ${y.toFixed(2)}`);
-    drawMap();
-  });
-});
 
 // --- events --------------------------------------------------------------
 $('calibration-start').addEventListener('click', () => {
@@ -524,7 +480,6 @@ document.querySelectorAll('[data-mode]').forEach((b) => {
 document.querySelectorAll('[data-lidar]').forEach((b) => {
   b.addEventListener('click', () => setLidar(b.dataset.lidar));
 });
-$('goal-mode').addEventListener('change', (e) => canvas.classList.toggle('goal', e.target.checked));
 // Two-step confirmation (no browser dialog): the first click turns the button
 // into "Are you sure?", a second click within 3 s resets.
 let resetArmed = null;
@@ -551,7 +506,6 @@ $('reset-map').addEventListener('click', () => {
     if (!res.success) return;
     state.map = null;
     state.plan = [];
-    state.goal = null;
     $('map-info').textContent = 'Waiting for map (move the robot a little)';
     drawMap();
   });
